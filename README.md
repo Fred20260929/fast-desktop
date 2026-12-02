@@ -1,56 +1,71 @@
 # fast-desktop v6
 
-**Windows 整机全生态、默认后台零抢占（Background-First）的极速桌面自动化 MCP Server。**
+**面向 Antigravity 与 Windows 生态的「后台零抢占」极速桌面自动化 MCP 插件。**
 
-> A zero-dependency, background-first Windows MCP server for ultra-fast desktop, UIA3, occluded-window OCR, ZNCC icon template matching, CDP, COM/ActiveX, and Android/LDPlayer automation — compiled directly with built-in Windows .NET `csc.exe`.
-
----
-
-## 核心特性
-
-- **后台零抢占（Background-First）**：默认走 `PostMessageW` / `EM_REPLACESEL` / `WM_CHAR` 与 `UI Automation 3.0`（`AutoSetFocus=0`）直投，不移动鼠标、不切走用户当前前台焦点；被其他窗口遮挡时，自动无缝切换 `PrintWindow(2)` 内存抓图识别并点击。
-- **礼貌硬件回退（Guarded Hardware）**：仅在极少数自绘控件明确拒绝后台消息时，等待用户鼠标空闲后短暂触发硬件输入，并在毫秒级自动归位光标与原前台窗口。
-- **零外部编译依赖**：纯 C#（.NET Framework 4.x + WinRT WinMD），无需安装 Visual Studio、Node 构建链或第三方原生 DLL。一行 PowerShell 即可利用系统自带 `csc.exe` 与 `UIAutomationCore.dll` 自动生成 Interop 并编译出单个 `fast-desktop-v6.exe`。
-- **6 层全生态直驱架构**：
-  1. **COM / ActiveX 零 GUI 直驱**（`fast_com`）：直接调用运行中的 WPS Office / MS Office / AutoCAD / SOLIDWORKS / Shell 对象模型。
-  2. **Chromium / Electron CDP 直驱**（`fast_cdp`）：原生 WebSocket 直连 Chrome、Edge、Electron、WebView2 的 `--remote-debugging-port`。
-  3. **Android / 模拟器直驱**（`fast_android`）：自动发现 `adb.exe` 与雷电模拟器 `ldconsole.exe`，支持 `ui_dump`、`tap`、`swipe`、`text`、`shell`。
-  4. **UIA 3.0 + 有界 BFS**（`fast_uia_tree` / `fast_uia_action` / `fast_snapshot`）：Chromium/Electron 窗口自动启用 depth-8 + 视口剪枝与时间预算控制，避免全 DOM 卡死；内置 `contentUiaCount` 自动识别 WebView 壳体盲区。
-  5. **纯图标模板匹配 + 遮挡 WinRT OCR**（`fast_capture_template` / `fast_find_template` / `fast_ocr_window` / `fast_smart_click`）：4×/2× 粗到精金字塔 ZNCC/SAD 内存模板匹配 + `BitBlt`/`PrintWindow(2)` 双模式抓图 + 2× 双线性放大 WinRT OCR。
-  6. **256 步跨生态微工作流**（`fast_run_steps`）与 **8 小时巡检防休眠**（`fast_system_health`）。
+普通桌面自动化工具往往靠“全局截图 + 移动真实鼠标 + 抢占前台窗口”来操作电脑，AI 一干活你就没法正常打字或看网页。  
+**`fast-desktop` v6** 专为 Windows 实战打磨，默认采用 **Background-First（后台直投、零抢鼠标、不切前台）** 架构：你在前台正常写代码、看视频，AI 可以在后台静默读写文件、点按钮、查微信、操作 WPS/CAD 甚至控制雷电模拟器——而且**全套源码只用 Windows 系统自带 `.NET` 编译，零第三方依赖，一行命令就能部署到 Antigravity。**
 
 ---
 
-## 环境要求
+## 核心亮点
 
-- **操作系统**：Windows 10 / Windows 11（x64）
-- **编译器**：系统内置 `.NET Framework 4.x`（`C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`）与 `Windows.winmd`（`C:\Windows\System32\WinMetadata\`）
-- **运行基准测试（可选）**：Node.js（仅运行 `bench/run-bench-v6.js` 时需要）
+- **真正不抢鼠标、不抢焦点**：默认通过 `PostMessageW` / `EM_REPLACESEL` / `WM_CHAR` 与 `UI Automation 3.0`（`AutoSetFocus=0`）向目标窗口后台直投指令。
+- **窗口被挡住也能识别与点击**：当目标软件被浏览器或编辑器完全遮挡时，自动切换 `PrintWindow(2)` 后台内存抓图，结合 **WinRT OCR** 与 **4× 金字塔 ZNCC 图标匹配**，照样精准点中无文字纯图标按钮。
+- **专治国产自绘与复杂软件**：
+  - **微信 4.x / 小程序**：内置繁体/简体双语目标核验、托盘安全唤醒与 `contentUiaCount` 壳体盲区兜底；
+  - **剪映专业版 / 网盘 / 播放器**：支持无文字纯图标模板截取与 `<20 ms` 内存识别点击；
+  - **WPS / MS Office / AutoCAD / SOLIDWORKS**：通过 COM/ActiveX 零界面直驱对象模型；
+  - **Electron / Chrome / Edge / WebView2**：自动启用有界 BFS 防卡死，开启调试端口后可走纯原生 WebSocket CDP 直驱；
+  - **雷电模拟器 / 安卓设备**：自动发现 `ldconsole.exe` 与 `adb.exe`，直接读取 Android 节点坐标并执行点击滑动。
+- **礼貌硬件回退（Guarded Hardware）**：仅在极少数自绘软件明确拒绝后台消息时，才会等待用户鼠标空闲，完成动作后毫秒级自动归位光标与原前台窗口。
+- **单次 256 步跨生态工作流**：把 UIA、OCR、图标匹配、CDP、COM、ADB、循环分支打包成一次工具调用，并支持 8 小时无人值守防休眠（`keep_awake`）与 GDI/USER 句柄巡检。
+- **零环境折腾**：不依赖 Visual Studio、Python 或 Node 构建链，直接使用 Windows 10/11 内置的 `csc.exe` 与 `UIAutomationCore.dll` 自动生成 Interop 并编译出单个 `fast-desktop-v6.exe`。
 
 ---
 
-## 快速开始（零依赖一键编译）
+## 部署到 Antigravity（推荐）
+
+### 方式一：直接发给你的 Antigravity，让 AI 一句话自动装好
+
+把下面这段话直接发给你的 **Antigravity**：
+
+> 请帮我从 `https://github.com/Fred20260929/fast-desktop` 克隆或下载 `fast-desktop` 仓库到本地合适目录，运行其中的 `install-antigravity.ps1` 完成编译和 Antigravity MCP + Skill 配置（保留我现有的其他 MCP 服务），完成后提示我重启生效。
+
+---
+
+### 方式二：一行命令一键部署（最省心）
+
+在 Windows PowerShell 中依次执行：
 
 ```powershell
 git clone https://github.com/Fred20260929/fast-desktop.git
 cd fast-desktop
-powershell -ExecutionPolicy Bypass -File .\build.ps1
+powershell -ExecutionPolicy Bypass -File .\install-antigravity.ps1
 ```
 
-`build.ps1` 会自动完成以下步骤：
-1. 调用系统 `C:\Windows\System32\UIAutomationCore.dll` 自动生成 `Interop.UIAutomationCore.dll`；
-2. 编译 `src/` 下全部 9 个 C# 源文件，在仓库根目录生成 `fast-desktop-v6.exe`；
-3. 编译 `bench/TestApp.exe` 与 `bench/WpfTestApp.exe` 测试程序。
+`install-antigravity.ps1` 会自动完成以下 4 件事（**安全无损，不会覆盖你现有的其他 MCP 插件**）：
+1. 自动调用 `build.ps1`，从系统生成 `Interop.UIAutomationCore.dll` 并编译出 `fast-desktop-v6.exe`；
+2. 自动备份你现有的 `%USERPROFILE%\.gemini\config\mcp_config.json`（生成 `.bak` 备份）；
+3. 以 UTF-8（无 BOM）格式将 `"fast-desktop"` 安全合并写入 `%USERPROFILE%\.gemini\config\mcp_config.json`；
+4. 将配套指南 [`skills/fast-desktop-ops/SKILL.md`](skills/fast-desktop-ops/SKILL.md) 安装到 `%USERPROFILE%\.gemini\config\skills\fast-desktop-ops\SKILL.md`。
 
-> 可选参数：
-> - `-GenInteropOnly`：仅生成 `Interop.UIAutomationCore.dll`
-> - `-BuildBenchOnly`：仅编译 `bench/` 测试程序
+> **常用可选参数**：
+> - `-SkipBuild`：跳过编译（若已提前运行过 `.\build.ps1`）
+> - `-NoSkill`：只写入 MCP 配置，不安装配套 Skill
+> - `-DryRun`：演练模式，仅预览即将写入的配置路径与内容，不修改任何文件
+> - `-ConfigRoot <路径>`：指定自定义的 Antigravity 配置目录（默认 `%USERPROFILE%\.gemini\config`）
 
 ---
 
-## MCP 客户端接入配置
+### 方式三：手动编译与配置
 
-本服务使用标准 **MCP stdio（JSON-RPC 2.0）** 协议，启动参数固定为 `--v6`。参考 [`examples/mcp_config.example.json`](examples/mcp_config.example.json)，将以下片段合并到你的客户端配置文件中（例如 Antigravity 的 `%USERPROFILE%\.gemini\config\mcp_config.json`、Claude Desktop、Cursor 等）：
+如果你想自己控制路径，可以先运行零依赖编译脚本：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+然后参考 [`examples/mcp_config.example.json`](examples/mcp_config.example.json)，将以下条目合并进 `%USERPROFILE%\.gemini\config\mcp_config.json` 的 `"mcpServers"` 中（注意替换为你自己的实际路径）：
 
 ```json
 {
@@ -65,9 +80,36 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 }
 ```
 
-### 安装配套 Agent Skill（可选）
+（可选）把 `skills/fast-desktop-ops/SKILL.md` 复制到 `%USERPROFILE%\.gemini\config\skills\fast-desktop-ops\SKILL.md`，让 Antigravity 自动掌握 20 个工具的 6 层路由策略。
 
-如果你使用支持 Agent Skills 的客户端（如 Antigravity），可将 [`skills/fast-desktop-ops`](skills/fast-desktop-ops/SKILL.md) 复制或链接到你的技能目录（例如 `%USERPROFILE%\.gemini\config\skills\fast-desktop-ops`），让模型自动掌握 20 个工具的最佳路由策略。
+---
+
+## 重启后快速验证
+
+部署完成后，**完全重启 Antigravity IDE 或 `agy`**，然后直接对它说下面任意一句即可验证：
+
+1. **只读测试（最安全）**：  
+   > 用 `fast-desktop` 列出当前电脑上所有可见窗口，并检查系统健康状态。
+2. **后台零抢占测试**：  
+   > 用 `fast-desktop` 在后台打开记事本并输入一行测试文字，过程中不要抢占我当前正在看的窗口焦点。
+
+---
+
+## 6 层混合路由架构
+
+```text
+  [1] 零界面直驱层 ──► fast_com (WPS/Office/CAD) | fast_cdp (浏览器/Electron) | fast_android (雷电/ADB)
+          │
+  [2] 单回合混合感知 ─► fast_snapshot (Electron 有界 BFS + contentUiaCount 盲区识别 + 自动遮挡 OCR)
+          │
+  [3] 原生控件直驱 ──► fast_uia_tree / fast_uia_action (SendMessageTimeoutW / UIA3 AutoSetFocus=0)
+          │
+  [4] 图标与遮挡识别 ─► fast_find_template (4x/2x 金字塔 ZNCC) / fast_ocr_window (PrintWindow(2) + WinRT OCR)
+          │
+  [5] 256 步工作流 ──► fast_run_steps (跨生态编排/变量/循环分支) + fast_system_health (8h 防休眠)
+          │
+  [6] 礼貌硬件回退 ──► fast_input (仅在自绘拒绝后台消息时等鼠标空闲动作并瞬时归位)
+```
 
 ---
 
@@ -97,45 +139,56 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 ---
 
-## 仓库结构
+## 兼容其他 MCP 客户端
+
+本服务遵循标准 **MCP stdio（JSON-RPC 2.0）** 协议（启动参数固定为 `--v6`），除 Antigravity 外，同样可直接接入 **Claude Desktop、Cursor、Codex、Cherry Studio** 等任意支持 stdio MCP 的 Windows 客户端。配置格式完全一致，详见 [`examples/mcp_config.example.json`](examples/mcp_config.example.json)。
+
+---
+
+## 环境要求与仓库结构
+
+- **运行与编译环境**：Windows 10 / Windows 11（x64），使用系统自带 `.NET Framework 4.x`（`C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`）与 `Windows.winmd`（`C:\Windows\System32\WinMetadata\`）。
+- **回归测试（可选）**：如需运行 `node .\bench\run-bench-v6.js`，需安装 Node.js。
 
 ```text
 fast-desktop/
 ├── src/
-│   ├── Program.cs           # MCP JSON-RPC 2.0 入口与 20 工具 Schema/路由
-│   ├── NativeWin32.cs       # Win32 抓图、后台直投、键鼠原语与系统监控
-│   ├── Uia3Service.cs       # UIA 3.0 控件树、有界 BFS 与控件动作
-│   ├── OcrService.cs        # WinRT OCR 引擎与 2x 放大/缓存
-│   ├── TemplateService.cs   # 4x/2x 金字塔 ZNCC/SAD 内存模板匹配
-│   ├── CdpBridge.cs         # 纯原生 WebSocket CDP 客户端
-│   ├── ComBridge.cs         # Office/WPS/CAD COM 反射直驱
-│   ├── AndroidBridge.cs     # ADB / LDPlayer 桥接
-│   └── StepRunner.cs        # 256 步工作流引擎与微信原子发信逻辑
+│   ├── Program.cs                 # MCP JSON-RPC 2.0 入口与 20 工具 Schema/路由
+│   ├── NativeWin32.cs             # Win32 抓图、后台直投、键鼠原语与系统监控
+│   ├── Uia3Service.cs             # UIA 3.0 控件树、有界 BFS 与控件动作
+│   ├── OcrService.cs              # WinRT OCR 引擎与 2x 放大/缓存
+│   ├── TemplateService.cs         # 4x/2x 金字塔 ZNCC/SAD 内存模板匹配
+│   ├── CdpBridge.cs               # 纯原生 WebSocket CDP 客户端
+│   ├── ComBridge.cs               # Office/WPS/CAD COM 反射直驱
+│   ├── AndroidBridge.cs           # ADB / LDPlayer 桥接
+│   └── StepRunner.cs              # 256 步工作流引擎与微信原子发信逻辑
 ├── bench/
-│   ├── run-bench-v6.js      # 16 项功能与后台零抢占回归基准脚本
-│   ├── TestApp.cs           # WinForms 测试靶场应用
-│   └── WpfTestApp.cs        # WPF 测试靶场应用
+│   ├── run-bench-v6.js            # 16 项功能与后台零抢占回归基准脚本
+│   ├── TestApp.cs                 # WinForms 测试靶场应用
+│   └── WpfTestApp.cs              # WPF 测试靶场应用
 ├── examples/
-│   └── mcp_config.example.json
+│   └── mcp_config.example.json    # 通用 MCP 配置示例
 ├── skills/
 │   └── fast-desktop-ops/
-│       └── SKILL.md
-├── build.ps1
+│       └── SKILL.md               # Antigravity 配套操作技能指南
+├── build.ps1                      # 零依赖一键编译脚本
+├── install-antigravity.ps1        # Antigravity 一键编译+配置+技能部署脚本
 ├── .gitignore
 └── LICENSE
 ```
 
 ---
 
-## 运行基准测试
+## 常见问题（FAQ）
 
-先运行 `.\build.ps1` 完成编译，再执行：
-
-```powershell
-node .\bench\run-bench-v6.js
-```
-
-> 说明：基准脚本中包含部分针对真实桌面应用的只读探针与后台测试，请根据本机已安装软件情况按需调整测试项。
+1. **执行 PowerShell 脚本报权限策略拦截怎么办？**  
+   请确保命令中包含 `-ExecutionPolicy Bypass`：`powershell -ExecutionPolicy Bypass -File .\install-antigravity.ps1`。
+2. **改完 `mcp_config.json` 后 Antigravity 里看不到工具？**  
+   MCP 服务只在客户端启动时加载，请**完全退出并重启 Antigravity IDE / `agy`**。
+3. **WinRT OCR 识别不到中文怎么办？**  
+   请确认 Windows 系统语言设置中已安装对应的中文语言包（`zh-Hans-CN` / `zh-Hant-TW` OCR 组件）。
+4. **能否直接发给 AI 让他不要修改我的其他 MCP？**  
+   可以。`install-antigravity.ps1` 只会新增或更新 `mcpServers` 下的 `"fast-desktop"` 键，保留原有全部配置，并自动生成 `.bak` 备份文件。
 
 ---
 
