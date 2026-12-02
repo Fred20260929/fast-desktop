@@ -1,0 +1,12 @@
+*.exe
+*.dll
+*.pdb
+bench/report*.json
+bench/*.err.txt
+*.log
+bin/
+obj/
+.vs/
+.vscode/
+Thumbs.db
+.DS_Store

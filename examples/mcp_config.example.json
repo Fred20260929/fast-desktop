@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "fast-desktop": {
+      "command": "C:\\path\\to\\fast-desktop\\fast-desktop-v6.exe",
+      "args": [
+        "--v6"
+      ]
+    }
+  }
+}
